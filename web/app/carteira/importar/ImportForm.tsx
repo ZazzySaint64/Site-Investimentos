@@ -84,6 +84,12 @@ export function ImportForm({
           date,
         })),
       );
+      const whole = outcome.failed.find((item) => item.line === 0);
+      if (whole) {
+        setProblem(whole.message);
+        return;
+      }
+      setProblem(null);
       setResult(outcome);
       const failed = new Set(outcome.failed.map((item) => item.line));
       setRows(

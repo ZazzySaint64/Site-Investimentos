@@ -1,9 +1,17 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { hasSessionCookie } from "@/lib/session-cookie";
 
-// Only refreshes the session cookie. Each page and Server Action checks access by itself.
+function hasSession(request: NextRequest): boolean {
+  return hasSessionCookie(
+    request.cookies.getAll().filter((cookie) => cookie.value).map((cookie) => cookie.name),
+  );
+}
+
+// Refreshes the session cookie. Each page and Server Action checks access by itself.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
+  const arrivedWithSession = hasSession(request);
   try {
     const supabase = createServerClient(
       process.env.SUPABASE_URL!,
@@ -26,6 +34,18 @@ export async function proxy(request: NextRequest) {
     await supabase.auth.getClaims();
   } catch {
     // An Auth failure must not take the page down.
+  }
+  // A refused renewal erases the cookie. Without this, the person would see the empty guest wallet and
+  // think that the account was lost.
+  if (
+    arrivedWithSession &&
+    !hasSession(request) &&
+    request.method === "GET" &&
+    request.nextUrl.pathname.startsWith("/carteira")
+  ) {
+    const login = NextResponse.redirect(new URL("/entrar", request.url));
+    response.cookies.getAll().forEach((cookie) => login.cookies.set(cookie));
+    return login;
   }
   return response;
 }

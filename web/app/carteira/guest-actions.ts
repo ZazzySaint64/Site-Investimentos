@@ -12,6 +12,7 @@ import {
   fixedIncomeProblem,
   MAX_GUEST_ROWS,
   negativeProblem,
+  GUEST_FULL,
   nextId,
   roundTo,
   toTransactions,
@@ -25,8 +26,6 @@ import { todayInBrazil } from "@/lib/phrases";
 import { computePortfolio, hasLaterSplit, type Portfolio } from "@/lib/portfolio";
 import type { FixedIncomeInput, TransactionInput } from "@/lib/wallet";
 import type { ImportResult, ImportRow } from "./lancar/actions";
-
-const FULL = `Este navegador guarda até ${MAX_GUEST_ROWS} lançamentos.`;
 
 type Refused = { ok: false; message: string };
 type Added<Row> = { ok: true; row: Row } | Refused;
@@ -76,7 +75,7 @@ export async function guestAddTransaction(
 ): Promise<Added<GuestTransaction>> {
   const guest = asGuestWallet(wallet);
   if (!guest) return refuse(GENERIC_SAVE_ERROR);
-  if (isFull(guest)) return refuse(FULL);
+  if (isFull(guest)) return refuse(GUEST_FULL);
   try {
     const assets = await getTransactionAssets([String(input.ticker).trim().toUpperCase()]);
     return tryTransaction(guest.transactions, input, assets);
@@ -91,7 +90,7 @@ export async function guestAddFixedIncome(
 ): Promise<Added<FixedIncome>> {
   const guest = asGuestWallet(wallet);
   if (!guest) return refuse(GENERIC_SAVE_ERROR);
-  if (isFull(guest)) return refuse(FULL);
+  if (isFull(guest)) return refuse(GUEST_FULL);
   try {
     const candidate = {
       name: String(input.name).trim(),
@@ -141,11 +140,17 @@ export async function guestImport(
   rows: ImportRow[],
 ): Promise<ImportResult & { rows: GuestTransaction[] }> {
   const guest = asGuestWallet(wallet);
-  if (!guest || !Array.isArray(rows)) {
+  const refuseAll = (message: string) => ({
+    saved: 0,
+    failed: rows.map(({ line }) => ({ line, message })),
+    rows: [],
+  });
+  if (!Array.isArray(rows) || rows.length > MAX_GUEST_ROWS) {
     return { saved: 0, failed: [{ line: 0, message: GENERIC_SAVE_ERROR }], rows: [] };
   }
+  if (!guest) return refuseAll(GENERIC_SAVE_ERROR);
   if (guest.transactions.length + guest.fixedIncome.length + rows.length > MAX_GUEST_ROWS) {
-    return { saved: 0, failed: [{ line: 0, message: FULL }], rows: [] };
+    return refuseAll(GUEST_FULL);
   }
   try {
     const assets = await getTransactionAssets(rows.map((row) => String(row.ticker)));
@@ -158,7 +163,7 @@ export async function guestImport(
     }
     return { saved: accepted.length, failed, rows: accepted };
   } catch {
-    return { saved: 0, failed: [{ line: 0, message: GENERIC_SAVE_ERROR }], rows: [] };
+    return refuseAll(GENERIC_SAVE_ERROR);
   }
 }
 

@@ -7,6 +7,7 @@ import type { Transaction } from "./portfolio.ts";
 
 export const GUEST_KEY = "carteira-visitante";
 export const MAX_GUEST_ROWS = 2000;
+export const GUEST_FULL = `Este navegador guarda até ${MAX_GUEST_ROWS} lançamentos.`;
 
 export type GuestTransaction = {
   id: number;
@@ -93,6 +94,14 @@ export function parseGuestWallet(raw: string | null): GuestWallet {
   } catch {
     return emptyWallet();
   }
+}
+
+/** Null when the result could not be read back, such as a full wallet. Saving it would erase everything. */
+export function changeGuestWallet(
+  raw: string | null,
+  change: (current: GuestWallet) => GuestWallet,
+): GuestWallet | null {
+  return asGuestWallet(change(parseGuestWallet(raw)));
 }
 
 export function nextId(rows: { id: number }[]): number {

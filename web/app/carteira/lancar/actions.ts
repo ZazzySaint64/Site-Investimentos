@@ -88,8 +88,9 @@ export type GuestSave = {
 };
 
 /**
- * Saves the launches a person made before having an account. The account is read here, not on the
- * screen, so trying again after a failure does not save the same launch twice.
+ * Saves launches a person made before having an account. The account is read here, so trying again after
+ * this ends does not save the same launch twice. Two calls at the same time still can: the screen sends
+ * small batches, one tab at a time.
  */
 export async function saveGuestWalletAction(value: unknown): Promise<GuestSave | null> {
   await requireUser();

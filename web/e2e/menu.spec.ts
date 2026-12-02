@@ -61,3 +61,15 @@ test("the menu closes on Esc and on a click outside, and opens under the bar", a
   await page.mouse.click(20, 500);
   await expect(panel).toHaveCount(0);
 });
+
+test("on a phone lying down the menu scrolls to its last link", async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.goto("/glossario");
+  await nav(page).getByRole("button", { name: "Menu" }).click();
+  const panel = nav(page).locator("[popover]:popover-open");
+  const box = (await panel.boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(375);
+  const last = panel.getByRole("link").last();
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ ratio: 1 });
+});

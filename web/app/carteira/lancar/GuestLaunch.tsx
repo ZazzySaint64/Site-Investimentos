@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { GuestNotice } from "@/components/GuestNotice";
 import { Term } from "@/components/Term";
-import { STORAGE_REFUSED, useGuestWallet } from "@/components/useGuestWallet";
+import { useGuestWallet } from "@/components/useGuestWallet";
 import { nextId } from "@/lib/guest-wallet";
 import { readFixedIncomeForm, readTransactionForm, type FormState } from "@/lib/launch-form";
 import { guestAddFixedIncome, guestAddTransaction, guestCanDelete, guestSplitLaunches } from "../guest-actions";
@@ -34,40 +34,40 @@ export function GuestLaunch({ assets, today }: { assets: Asset[]; today: string 
     const { values, input } = readTransactionForm(formData);
     const result = await guestAddTransaction(wallet, input);
     if (!result.ok) return { message: result.message, values };
-    const saved = update((current) => ({
+    const problem = update((current) => ({
       ...current,
       transactions: [...current.transactions, { ...result.row, id: nextId(current.transactions) }],
     }));
-    return saved ? null : { message: STORAGE_REFUSED, values };
+    return problem ? { message: problem, values } : null;
   }
 
   async function addFixedIncome(_state: FormState, formData: FormData): Promise<FormState> {
     const { values, input } = readFixedIncomeForm(formData);
     const result = await guestAddFixedIncome(wallet, input);
     if (!result.ok) return { message: result.message, values };
-    const saved = update((current) => ({
+    const problem = update((current) => ({
       ...current,
       fixedIncome: [...current.fixedIncome, { ...result.row, id: nextId(current.fixedIncome) }],
     }));
-    return saved ? null : { message: STORAGE_REFUSED, values };
+    return problem ? { message: problem, values } : null;
   }
 
   async function deleteLaunch(id: number): Promise<FormState> {
     const allowed = await guestCanDelete(wallet, id);
     if (!allowed.ok) return { message: allowed.message, values: {} };
-    const saved = update((current) => ({
+    const problem = update((current) => ({
       ...current,
       transactions: current.transactions.filter((row) => row.id !== id),
     }));
-    return saved ? null : { message: STORAGE_REFUSED, values: {} };
+    return problem ? { message: problem, values: {} } : null;
   }
 
   async function deleteFixedIncome(id: number): Promise<FormState> {
-    const saved = update((current) => ({
+    const problem = update((current) => ({
       ...current,
       fixedIncome: current.fixedIncome.filter((row) => row.id !== id),
     }));
-    return saved ? null : { message: STORAGE_REFUSED, values: {} };
+    return problem ? { message: problem, values: {} } : null;
   }
 
   return (

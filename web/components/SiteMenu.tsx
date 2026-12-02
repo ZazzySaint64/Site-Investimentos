@@ -20,7 +20,9 @@ export function SiteMenu({
   // The bar is lower on the page when the stale data notice is above it.
   function place() {
     const bar = button.current?.closest("header")?.getBoundingClientRect();
-    if (bar && panel.current) panel.current.style.top = `${bar.bottom}px`;
+    if (!bar || !panel.current) return;
+    panel.current.style.top = `${bar.bottom}px`;
+    panel.current.style.maxHeight = `calc(100dvh - ${bar.bottom}px)`;
   }
 
   return (
@@ -42,7 +44,7 @@ export function SiteMenu({
         id={id}
         popover="auto"
         onBeforeToggle={place}
-        className="fixed inset-auto right-4 m-0 w-64 max-w-[calc(100%-2rem)] rounded-b-lg border border-forest-soft/40 bg-forest p-2 text-mist"
+        className="fixed inset-auto right-4 m-0 w-64 max-w-[calc(100%-2rem)] overflow-y-auto rounded-b-lg border border-forest-soft/40 bg-forest p-2 text-mist"
       >
         <ul>
           {links.map((link) => (

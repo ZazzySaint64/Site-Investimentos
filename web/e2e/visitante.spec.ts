@@ -87,10 +87,23 @@ test("a browser that refuses storage shows the notice", async ({ page }) => {
   await expect(main(page).getByText("Este navegador não deixou guardar a carteira.")).toBeVisible();
 });
 
-test("a broken session goes to the login page", async ({ page, context, baseURL }) => {
-  await context.addCookies([{ name: "sb-teste-auth-token", value: "invalido", url: baseURL! }]);
+test("a session that cannot be renewed goes to the login page, not to the guest wallet", async ({ page, context, baseURL }) => {
+  test.skip(!process.env.SUPABASE_URL, "needs the project address");
+  const project = new URL(process.env.SUPABASE_URL!).hostname.split(".")[0];
+  const session = {
+    access_token: "a.b.c",
+    refresh_token: "invalido",
+    token_type: "bearer",
+    expires_in: 3600,
+    expires_at: 1700000000,
+    user: { id: "00000000-0000-4000-8000-000000000000" },
+  };
+  const value = `base64-${Buffer.from(JSON.stringify(session)).toString("base64url")}`;
+  await context.addCookies([{ name: `sb-${project}-auth-token`, value, url: baseURL! }]);
   await page.goto("/carteira");
   await expect(page).toHaveURL(/\/entrar/);
+  await main(page).getByRole("link", { name: "Continuar sem conta" }).click();
+  await expect(main(page).getByText("Sua carteira está vazia.")).toBeVisible();
 });
 
 test("a sign-up that was not confirmed yet keeps the guest wallet", async ({ page, context, baseURL }) => {
@@ -223,4 +236,26 @@ test("the first screen leads to the wallet, without covering the stage buttons o
   await expect(page.locator('main a[href^="/entrar"]')).toHaveCount(0);
   await page.getByRole("link", { name: "Montar minha carteira, sem criar conta" }).click();
   await expect(page).toHaveURL(/\/carteira$/);
+});
+
+test("an import that does not fit says so and keeps the rows to launch", async ({ page }) => {
+  await page.addInitScript(() => {
+    const row = { ticker: "PETR4", type: "buy", quantity: 1, price: 1, date: "2024-01-02" };
+    const transactions = Array.from({ length: 1999 }, (_, index) => ({ ...row, id: index + 1 }));
+    localStorage.setItem("carteira-visitante", JSON.stringify({ version: 1, transactions, fixedIncome: [] }));
+  });
+  await page.goto("/carteira/importar");
+  const form = page.getByRole("region", { name: "Importar extrato" });
+  await form
+    .getByLabel("Extrato de negociação (.xlsx)")
+    .setInputFiles(path.join(__dirname, "fixtures", "negociacao.xlsx"));
+  await form.getByRole("button", { name: "Lançar 3 operações" }).click();
+  await expect(form.getByText("Este navegador guarda até 2000 lançamentos.").filter({ visible: true }).first()).toBeVisible();
+  await expect(form.getByText("Já está na carteira")).toHaveCount(0);
+  await expect(form.getByRole("button", { name: "Lançar 3 operações" })).toBeEnabled();
+});
+
+test("the home page does not promise privacy that the browser wallet does not have", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("sem criar conta. Só você vê")).toHaveCount(0);
 });

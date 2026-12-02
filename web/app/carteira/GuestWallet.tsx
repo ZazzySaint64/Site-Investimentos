@@ -9,7 +9,7 @@ import {
   PortfolioSummary,
   PositionsTable,
 } from "@/components/PortfolioPanel";
-import { STORAGE_REFUSED, useGuestWallet } from "@/components/useGuestWallet";
+import { useGuestWallet } from "@/components/useGuestWallet";
 import type { GuestWallet as Wallet } from "@/lib/guest-wallet";
 import { guestPanel } from "./guest-actions";
 
@@ -41,7 +41,7 @@ export function GuestWallet({ dataDate }: { dataDate: React.ReactNode }) {
 
   function clearAll() {
     if (!window.confirm("Apagar todos os lançamentos deste navegador? Não dá para desfazer.")) return;
-    setProblem(clear() ? null : STORAGE_REFUSED);
+    setProblem(clear());
   }
 
   return (

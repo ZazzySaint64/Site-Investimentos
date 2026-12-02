@@ -1,7 +1,7 @@
 "use client";
 
 import { GuestNotice } from "@/components/GuestNotice";
-import { STORAGE_REFUSED, useGuestWallet } from "@/components/useGuestWallet";
+import { useGuestWallet } from "@/components/useGuestWallet";
 import { nextId, type GuestTransaction } from "@/lib/guest-wallet";
 import { guestImport } from "../guest-actions";
 import type { ImportResult, ImportRow } from "../lancar/actions";
@@ -15,14 +15,14 @@ export function GuestImport({ holdable }: { holdable: [string, string][] }) {
   async function save(rows: ImportRow[]): Promise<ImportResult> {
     const { rows: accepted, ...result } = await guestImport(wallet, rows);
     if (!accepted.length) return result;
-    const saved = update((current) => ({
+    const problem = update((current) => ({
       ...current,
       transactions: accepted.reduce<GuestTransaction[]>(
         (all, row) => [...all, { ...row, id: nextId(all) }],
         current.transactions,
       ),
     }));
-    return saved ? result : { saved: 0, failed: rows.map(({ line }) => ({ line, message: STORAGE_REFUSED })) };
+    return problem ? { saved: 0, failed: rows.map(({ line }) => ({ line, message: problem })) } : result;
   }
 
   return (

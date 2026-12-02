@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   asGuestWallet,
+  changeGuestWallet,
   emptyWallet,
   fixedIncomeProblem,
   negativeProblem,
@@ -181,4 +182,12 @@ test("ids do not repeat after a deletion and numbers follow the database places"
   assert.equal(nextId([]), 1);
   assert.equal(nextId([{ id: 4 }, { id: 2 }]), 5);
   assert.equal(roundTo(1.23456789, 6), 1.234568);
+});
+
+test("a change that could not be read back is refused, so a full wallet is never erased", () => {
+  const row = { id: 1, ticker: "PETR4", type: "buy" as const, quantity: 1, price: 1, date: "2024-01-02" };
+  const full = JSON.stringify({ ...emptyWallet(), transactions: Array(2000).fill(row) });
+  const add = (wallet: ReturnType<typeof emptyWallet>) => ({ ...wallet, transactions: [...wallet.transactions, row] });
+  assert.equal(changeGuestWallet(full, add), null);
+  assert.equal(changeGuestWallet(null, add)?.transactions.length, 1);
 });

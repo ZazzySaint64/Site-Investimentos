@@ -45,7 +45,7 @@ const PLACES = [
   },
   {
     title: "Sua própria carteira",
-    text: "Lance compras e vendas e veja o resultado, sem criar conta. Só você vê os seus dados.",
+    text: "Lance compras e vendas e veja o resultado, sem criar conta.",
     href: "/carteira",
   },
   {

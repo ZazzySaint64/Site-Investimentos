@@ -1,7 +1,13 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import { GUEST_KEY, parseGuestWallet, type GuestWallet } from "@/lib/guest-wallet";
+import {
+  changeGuestWallet,
+  GUEST_FULL,
+  GUEST_KEY,
+  parseGuestWallet,
+  type GuestWallet,
+} from "@/lib/guest-wallet";
 
 export const STORAGE_REFUSED = "Este navegador não deixou guardar a carteira.";
 
@@ -25,25 +31,32 @@ function read(): string {
   }
 }
 
-/** Changes what is saved now, which another tab may have changed. False when the browser refuses. */
-function update(change: (current: GuestWallet) => GuestWallet): boolean {
-  try {
-    window.localStorage.setItem(GUEST_KEY, JSON.stringify(change(parseGuestWallet(read()))));
-  } catch {
-    return false;
-  }
-  window.dispatchEvent(new Event(CHANGED));
-  return true;
+/** What is saved now, also after a change in another tab. */
+export function readGuestWallet(): GuestWallet {
+  return parseGuestWallet(read());
 }
 
-function clear(): boolean {
+/** Changes what is saved now, which another tab may have changed. Returns the problem, or null. */
+function update(change: (current: GuestWallet) => GuestWallet): string | null {
+  const next = changeGuestWallet(read(), change);
+  if (!next) return GUEST_FULL;
+  try {
+    window.localStorage.setItem(GUEST_KEY, JSON.stringify(next));
+  } catch {
+    return STORAGE_REFUSED;
+  }
+  window.dispatchEvent(new Event(CHANGED));
+  return null;
+}
+
+function clear(): string | null {
   try {
     window.localStorage.removeItem(GUEST_KEY);
   } catch {
-    return false;
+    return STORAGE_REFUSED;
   }
   window.dispatchEvent(new Event(CHANGED));
-  return true;
+  return null;
 }
 
 /** `wallet` is null until the browser can read it. */
