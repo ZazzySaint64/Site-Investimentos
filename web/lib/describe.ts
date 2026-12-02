@@ -40,6 +40,12 @@ export function whatItIs(
 
 /** The main risk of this kind of investment. */
 export function whatCanGoWrong(asset: AssetRow): { term: GlossaryKey; text: string } {
+  if (asset.class === "indice") {
+    return {
+      term: "ibovespa",
+      text: "É uma média de muitas ações: cai quando elas caem. Não pode ser comprado diretamente.",
+    };
+  }
   if (asset.class === "tesouro") {
     return asset.ticker.startsWith("TD-SELIC-")
       ? {

@@ -109,3 +109,48 @@ test("the check screen and the asset page lead to the comparison, already starte
     await expect(main(page).getByText("Escolha o segundo ativo para comparar.")).toBeVisible();
   }
 });
+
+test("an inactive asset has no way into a comparison that does not know it", async ({ page }) => {
+  await page.goto("/dados/NATU3");
+  await expect(main(page).getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(main(page).getByRole("link", { name: "Comparar com outro" })).toHaveCount(0);
+});
+
+test("an index is described as an index", async ({ page }) => {
+  await page.goto("/comparar?a=%5EBVSP&b=PETR4");
+  const index = main(page).getByRole("article").nth(0);
+  await expect(index.getByText("É uma média de muitas ações")).toBeVisible();
+  await expect(index.getByText("O preço depende do resultado da empresa")).toHaveCount(0);
+  await expect(main(page).getByText("O índice serve de comparação: não pode ser comprado diretamente.")).toBeVisible();
+});
+
+test("a long text without spaces does not scroll a phone sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(`/comparar?a=PETR4&b=${"x".repeat(120)}`);
+  await expect(main(page).getByText("Não encontramos")).toBeVisible();
+  await fits(page);
+});
+
+test("the sentences of the R$ 1.000 match what was calculated", async ({ page }) => {
+  const section = main(page).getByRole("region", { name: "R$ 1.000 no mesmo período" });
+  const past = "Conta feita com os preços do passado";
+  const pointer = "Para o mesmo período, veja";
+
+  await page.goto("/comparar?a=TD-SELIC-20310301&b=TD-IPCA-20350515");
+  await expect(section.getByText(/^De \d\d\/\d\d\/\d{4} a \d\d\/\d\d\/\d{4}\.$/)).toBeVisible();
+  await expect(section.getByText("contando proventos")).toHaveCount(0);
+
+  await page.goto("/comparar?a=TD-IPCAJ-20350515&b=TD-PREJ-20350101");
+  await expect(section.getByText("fica fora desta conta")).toHaveCount(2);
+  await expect(section.getByText(past)).toHaveCount(0);
+  await expect(main(page).getByText(pointer)).toHaveCount(0);
+
+  await page.goto("/comparar?a=TD-IPCA-20320815&b=PETR4");
+  await expect(section.getByText("Estes ativos têm menos de um ano de histórico em comum")).toBeVisible();
+  await expect(section.getByText(past)).toHaveCount(0);
+  await expect(main(page).getByText(pointer)).toHaveCount(0);
+
+  await page.goto("/comparar?a=TD-IPCA-20320815&b=TD-IPCAJ-20350515");
+  await expect(section.getByText("Este ativo tem menos de um ano de histórico, então a conta não é feita.")).toBeVisible();
+  await expect(section.getByText("Estes ativos têm")).toHaveCount(0);
+});

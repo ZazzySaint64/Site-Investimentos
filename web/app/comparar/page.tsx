@@ -3,7 +3,14 @@ import { DataDate } from "@/components/DataFreshness";
 import { Fact } from "@/components/Fact";
 import { Term } from "@/components/Term";
 import { findAssets } from "@/lib/check";
-import { CDI_STYLE, commonGrowth, historiesDiffer, historySince, LINE_STYLES } from "@/lib/compare";
+import {
+  CDI_STYLE,
+  commonGrowth,
+  historiesDiffer,
+  historySince,
+  LINE_STYLES,
+  type CommonGrowth,
+} from "@/lib/compare";
 import {
   getAssets,
   getCdiHistory,
@@ -11,7 +18,6 @@ import {
   getFiiReports,
   getPrices,
   type AssetRow,
-  type MacroPoint,
 } from "@/lib/data";
 import { whatCanGoWrong, whatItIs } from "@/lib/describe";
 import { dividendPhrase, dividendYield, fundKind } from "@/lib/fii";
@@ -162,10 +168,10 @@ function Swatch({ stroke, dash }: { stroke: string; dash?: string }) {
   );
 }
 
-function Growth({ items, cdi }: { items: Loaded[]; cdi: MacroPoint[] }) {
+function Growth({ items, growth }: { items: Loaded[]; growth: CommonGrowth | null }) {
   const counted = items.filter((item) => !item.coupons);
   const left = items.filter((item) => item.coupons);
-  const growth = commonGrowth(counted.map((item) => item.prices), cdi);
+  const withIncome = counted.some((item) => item.asset.class !== "tesouro");
   return (
     <section
       aria-labelledby="mesmo-periodo"
@@ -177,7 +183,8 @@ function Growth({ items, cdi }: { items: Loaded[]; cdi: MacroPoint[] }) {
       {growth ? (
         <>
           <p className="text-sm text-text-soft">
-            De {formatDate(growth.since)} a {formatDate(growth.until)}, contando proventos.
+            De {formatDate(growth.since)} a {formatDate(growth.until)}
+            {withIncome && ", contando proventos"}.
           </p>
           <GrowthChart points={growth.points} labels={counted.map((item) => item.asset.name)} />
           <ul
@@ -202,14 +209,19 @@ function Growth({ items, cdi }: { items: Loaded[]; cdi: MacroPoint[] }) {
             )}
           </ul>
           <p className="text-sm text-text-soft">
-            É quanto R$ 1.000 aplicados no primeiro dia do período valeriam no último.
+            É quanto R$ 1.000 no primeiro dia do período valeriam no último, pela variação de cada um.
+            {counted.some((item) => item.asset.class === "indice") &&
+              " O índice serve de comparação: não pode ser comprado diretamente."}
           </p>
         </>
       ) : (
-        <p className="text-text-soft">
-          {counted.length > 0 &&
-            "Estes ativos têm menos de um ano de histórico em comum, então a comparação não é feita."}
-        </p>
+        counted.length > 0 && (
+          <p className="text-text-soft">
+            {counted.length > 1
+              ? "Estes ativos têm menos de um ano de histórico em comum, então a comparação não é feita."
+              : "Este ativo tem menos de um ano de histórico, então a conta não é feita."}
+          </p>
+        )
       )}
       {left.map((item) => (
         <p key={item.asset.ticker} className="text-sm text-text-soft">
@@ -217,10 +229,12 @@ function Growth({ items, cdi }: { items: Loaded[]; cdi: MacroPoint[] }) {
           preço não os incluem.
         </p>
       ))}
-      <p className="text-sm text-muted">
-        Conta feita com os preços do passado, sem impostos e custos. Não indica o que vai acontecer
-        daqui para frente.
-      </p>
+      {growth && (
+        <p className="text-sm text-muted">
+          Conta feita com os preços do passado, sem impostos e custos. Não indica o que vai acontecer
+          daqui para frente.
+        </p>
+      )}
     </section>
   );
 }
@@ -228,6 +242,14 @@ function Growth({ items, cdi }: { items: Loaded[]; cdi: MacroPoint[] }) {
 async function Comparison({ assets }: { assets: AssetRow[] }) {
   const [items, cdi] = await Promise.all([Promise.all(assets.map(load)), getCdiHistory()]);
   const kinds = new Set(items.map((item) => item.kind?.kind));
+  const growth = commonGrowth(
+    items.filter((item) => !item.coupons).map((item) => item.prices),
+    cdi,
+  );
+  // An index shows none of the figures the note is about.
+  const differ = historiesDiffer(
+    items.filter((item) => item.asset.class !== "indice").map((item) => item.since),
+  );
   const notes = [
     ...(new Set(assets.map((asset) => asset.class)).size > 1
       ? ["São tipos diferentes de investimento, com riscos diferentes."]
@@ -235,9 +257,10 @@ async function Comparison({ assets }: { assets: AssetRow[] }) {
     ...(kinds.has("tijolo") && kinds.has("papel")
       ? ["Fundos de tijolo e de papel não se comparam pelos mesmos indicadores."]
       : []),
-    ...(historiesDiffer(items.map((item) => item.since))
+    ...(differ
       ? [
-          "Retorno, oscilação e maior queda usam o histórico de cada ativo, que começa em datas diferentes. Para o mesmo período, veja R$ 1.000 no mesmo período.",
+          "Retorno, oscilação e maior queda usam o histórico de cada ativo, que começa em datas diferentes." +
+            (growth ? " Para o mesmo período, veja R$ 1.000 no mesmo período." : ""),
         ]
       : []),
     "O site mostra fatos passados e não diz qual é melhor.",
@@ -254,7 +277,7 @@ async function Comparison({ assets }: { assets: AssetRow[] }) {
           <Column key={item.asset.ticker} item={item} />
         ))}
       </div>
-      <Growth items={items} cdi={cdi} />
+      <Growth items={items} growth={growth} />
     </div>
   );
 }
@@ -341,7 +364,7 @@ export default async function ComparePage({ searchParams }: Props) {
             </ul>
           </section>
         ) : slot.typed && !slot.exact ? (
-          <p key={slot.key} role="status" className="rounded-lg border border-border bg-surface p-4">
+          <p key={slot.key} role="status" className="rounded-lg border border-border bg-surface p-4 [overflow-wrap:anywhere]">
             Não encontramos “{slot.typed}” entre os ativos acompanhados pelo site.
           </p>
         ) : null,

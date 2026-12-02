@@ -22,6 +22,7 @@ export type AssetRow = {
   class: string;
   sector: string | null;
   maturity: string | null;
+  active: boolean;
   asset_stats: Stats | null;
   prices: { close: number; date: string }[];
 };
@@ -77,7 +78,7 @@ async function getAllPages<T>(path: string): Promise<T[]> {
 }
 
 const ASSET_COLUMNS =
-  "ticker,name,class,sector,maturity," +
+  "ticker,name,class,sector,maturity,active," +
   "asset_stats(as_of,return_annual,volatility,sharpe,max_drawdown,corr_benchmark)," +
   "prices(close,date)";
 const LATEST_PRICE = "prices.order=date.desc&prices.limit=1";
