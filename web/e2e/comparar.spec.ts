@@ -99,3 +99,13 @@ test("the chart names every line, with a legend that does not depend on color", 
   await expect(chart).toBeVisible();
   await fits(page);
 });
+
+test("the check screen and the asset page lead to the comparison, already started", async ({ page }) => {
+  for (const url of ["/conferir?ativo=PETR4", "/dados/PETR4"]) {
+    await page.goto(url);
+    await main(page).getByRole("link", { name: "Comparar com outro" }).click();
+    await expect(page).toHaveURL(/\/comparar\?a=PETR4$/);
+    await expect(main(page).getByLabel("Primeiro", { exact: true })).toHaveValue("PETR4");
+    await expect(main(page).getByText("Escolha o segundo ativo para comparar.")).toBeVisible();
+  }
+});

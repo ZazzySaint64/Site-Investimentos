@@ -35,7 +35,7 @@ Quase toda a informação sobre os portais comerciais vem das páginas deles pr�
 | Ver quanto os aportes podem virar com o tempo | ✓ calculadora de renda passiva | ✗ | ~ metas | ✗ previsto como Monte Carlo, ainda não feito |
 | Entender um ativo antes de comprar | ✗ | ✓ muitos indicadores | ✗ | ✓ tela Conferir, em linguagem simples |
 | Saber de onde vem cada número | ✗ | ~ | ✗ | ✓ fonte e data |
-| Comparar dois ou três ativos | ✗ | ✓ até cinco | ✗ | ✗ |
+| Comparar dois ou três ativos | ✗ | ✓ até cinco | ✗ | ✓ no mesmo período, sem vencedor |
 | Indicadores de empresas (P/L, ROE) | ✗ | ✓ | ✗ | ✗ |
 | Montar a carteira sem digitar tudo | ✗ | ✓ B3 | ✓ B3 | ✗ só lançamento manual |
 | Ver proventos recebidos | ✗ | ✓ | ✓ | ✗ os dados já estão no banco, mas a carteira não usa |

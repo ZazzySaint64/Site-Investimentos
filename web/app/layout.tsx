@@ -22,6 +22,7 @@ const LEARN = [
   { href: "/comecar", label: "Por onde começar" },
   { href: "/primeiros-passos", label: "Primeiros passos" },
   { href: "/conferir", label: "Conferir um investimento" },
+  { href: "/comparar", label: "Comparar investimentos" },
   { href: "/renda-fixa", label: "Contas da renda fixa" },
   { href: "/glossario", label: "Glossário" },
 ];
@@ -87,6 +88,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <li>
                   <Link href="/conferir" className={FOOT_LINK}>
                     Conferir um investimento
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/comparar" className={FOOT_LINK}>
+                    Comparar investimentos
                   </Link>
                 </li>
                 <li>

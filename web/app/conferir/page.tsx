@@ -190,6 +190,12 @@ async function Answer({ asset }: { asset: AssetRow }) {
           className="inline-block font-semibold text-accent underline-offset-2 hover:underline"
         >
           Ver todos os números deste investimento
+        </Link>{" "}
+        <Link
+          href={`/comparar?a=${encodeURIComponent(asset.ticker)}`}
+          className="inline-block font-semibold text-accent underline-offset-2 hover:underline"
+        >
+          Comparar com outro
         </Link>
         <ExternalSources ticker={asset.ticker} assetClass={asset.class} />
       </Question>

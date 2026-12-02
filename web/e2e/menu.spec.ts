@@ -4,6 +4,7 @@ const LEARN = [
   ["Por onde começar", "/comecar"],
   ["Primeiros passos", "/primeiros-passos"],
   ["Conferir um investimento", "/conferir"],
+  ["Comparar investimentos", "/comparar"],
   ["Contas da renda fixa", "/renda-fixa"],
   ["Glossário", "/glossario"],
 ];

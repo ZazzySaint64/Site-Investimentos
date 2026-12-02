@@ -250,6 +250,14 @@ export default async function AssetDataPage({ params }: Props) {
         </details>
       </section>
 
+      <p>
+        <Link
+          href={`/comparar?a=${encodeURIComponent(asset.ticker)}`}
+          className="inline-block font-semibold text-accent underline-offset-2 hover:underline"
+        >
+          Comparar com outro
+        </Link>
+      </p>
       <ExternalSources ticker={asset.ticker} assetClass={asset.class} />
     </main>
   );
