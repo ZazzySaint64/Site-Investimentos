@@ -111,21 +111,22 @@ export function readExtract(rows: Cell[][]): Extract {
   return { ok: true, operations, skipped };
 }
 
-type Existing = { ticker: string; type: string; quantity: number; price: number; date: string };
+export type Existing = { ticker: string; type: string; quantity: number; price: number; date: string };
 
-const key = (item: Existing) =>
+/** Two operations with the same key count as the same launch. */
+export const operationKey = (item: Existing) =>
   `${item.ticker}|${item.type}|${item.date}|${item.quantity}|${item.price.toFixed(4)}`;
 
 /** Which operations are already in the wallet, matched one to one, so a second import adds nothing. */
 export function alreadySaved(operations: Operation[], existing: Existing[]): Set<number> {
   const left = new Map<string, number>();
-  for (const item of existing) left.set(key(item), (left.get(key(item)) ?? 0) + 1);
+  for (const item of existing) left.set(operationKey(item), (left.get(operationKey(item)) ?? 0) + 1);
   const saved = new Set<number>();
   for (const operation of operations) {
-    const count = left.get(key(operation)) ?? 0;
+    const count = left.get(operationKey(operation)) ?? 0;
     if (count > 0) {
       saved.add(operation.line);
-      left.set(key(operation), count - 1);
+      left.set(operationKey(operation), count - 1);
     }
   }
   return saved;

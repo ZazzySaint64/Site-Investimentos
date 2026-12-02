@@ -8,7 +8,7 @@ Um site que trabalha com dados de investimentos, focado em pessoas leigas: carte
 
 ## Estado atual
 
-O job de dados está pronto. O site já tem tela inicial, carteira de exemplo sem login, lista de ativos com busca, página de cada ativo com explicações e glossário. Também já existem login, questionário, lançamento de compras e vendas e de renda fixa, importação do extrato de negociação da B3, painel da carteira própria e a posição de cada ativo. A carteira mostra os proventos recebidos e compara o dinheiro investido com o mesmo valor no CDI e corrigido pelo IPCA. Há ainda o caminho "Por onde começar", a calculadora de reserva, o simulador de aportes, a tela "Conferir um investimento" e links de cada ativo para o Status Invest e a B3. Cada pessoa vê só os próprios dados. Simulador de carteira e assistente vêm nas próximas fases.
+O job de dados está pronto. O site já tem tela inicial, carteira de exemplo sem login, lista de ativos com busca, página de cada ativo com explicações e glossário. A carteira própria funciona sem conta, guardada só no navegador, e pode ser salva em uma conta depois. Também já existem login, questionário, lançamento de compras e vendas e de renda fixa, importação do extrato de negociação da B3, painel da carteira própria e a posição de cada ativo. A carteira mostra os proventos recebidos e compara o dinheiro investido com o mesmo valor no CDI e corrigido pelo IPCA. Há ainda o caminho "Por onde começar", a calculadora de reserva, o simulador de aportes, a tela "Conferir um investimento" e links de cada ativo para o Status Invest e a B3. Cada pessoa vê só os próprios dados. Simulador de carteira e assistente vêm nas próximas fases.
 
 O cadastro por e-mail usa um SMTP configurado no painel do Supabase. Sem ele, o Supabase só envia e-mails de confirmação para a equipe do projeto.
 
@@ -74,5 +74,6 @@ Um preço com variação acima de 50% sem desdobramento é rejeitado e registrad
 - [Spec](docs/superpowers/specs/2026-11-03-site-investimentos-design.md)
 - [Plano das fases 0 e 1](docs/superpowers/plans/2026-11-03-fase-0-1-validacao-e-dados.md)
 - [Plano da fase 2](docs/superpowers/plans/2026-11-03-fase-2-demo.md)
+- [Spec do acesso à carteira](docs/superpowers/specs/2026-12-02-acesso-carteira-design.md)
 - [Plano da fase 3, carteira real](docs/superpowers/plans/2026-11-04-fase-3-carteira-real.md)
 - [Relatório da fase 0](docs/fase-0-relatorio.md)

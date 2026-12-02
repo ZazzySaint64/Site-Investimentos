@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Manrope } from "next/font/google";
 import Link from "next/link";
 import { StaleBanner } from "@/components/DataFreshness";
+import { SiteMenu } from "@/components/SiteMenu";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,7 +17,20 @@ const display = Fraunces({
 });
 const text = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
 
-const NAV_LINK = "rounded-full px-3 py-1.5 text-mist hover:text-lime";
+const NAV_LINK = "hidden rounded-full px-3 py-1.5 text-mist hover:text-lime md:block";
+const LEARN = [
+  { href: "/comecar", label: "Por onde começar" },
+  { href: "/primeiros-passos", label: "Primeiros passos" },
+  { href: "/conferir", label: "Conferir um investimento" },
+  { href: "/renda-fixa", label: "Contas da renda fixa" },
+  { href: "/glossario", label: "Glossário" },
+];
+const ALL = [
+  { href: "/carteira", label: "Minha carteira" },
+  { href: "/demo/ana", label: "Carteira de exemplo" },
+  { href: "/dados", label: "Ativos" },
+  ...LEARN,
+];
 const FOOT_LINK = "text-forest-soft underline-offset-2 hover:text-lime hover:underline";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -27,9 +41,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="on-forest sticky top-0 z-30 h-[var(--header-height)] bg-forest">
           <nav
             aria-label="Principal"
-            className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-1 gap-y-1 px-4 py-3 text-sm sm:px-8"
+            className="mx-auto flex h-full max-w-6xl items-center gap-x-1 px-4 text-sm sm:px-8"
           >
-            <Link href="/" className="font-display mr-auto text-xl text-mist">
+            <Link href="/" className="font-display mr-auto min-w-0 truncate text-base text-mist sm:text-xl">
               Site Investimentos
             </Link>
             <Link href="/demo/ana" className={NAV_LINK}>
@@ -38,13 +52,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/dados" className={NAV_LINK}>
               Ativos
             </Link>
-            <Link href="/glossario" className={NAV_LINK}>
-              Glossário
-            </Link>
+            <SiteMenu label="Aprender" links={LEARN} className="hidden md:block" />
+            <SiteMenu label="Menu" links={ALL} className="shrink-0 md:hidden" />
             <Link
               href="/carteira"
               prefetch={false}
-              className="ml-1 rounded-full bg-lime px-4 py-1.5 font-semibold text-forest hover:bg-mist"
+              className="ml-1 shrink-0 whitespace-nowrap rounded-full bg-lime px-3 py-1.5 sm:px-4 font-semibold text-forest hover:bg-mist"
             >
               Minha carteira
             </Link>

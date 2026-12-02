@@ -1,9 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
-import type { FormState } from "./actions";
+import type { FormState } from "@/lib/launch-form";
 
-/** `action` is a Server Action already bound to the row id. `description` tells rows apart for screen readers. */
+/** `action` is already bound to the row id. `description` tells rows apart for screen readers. */
 export function DeleteButton({ action, description }: { action: () => Promise<FormState>; description: string }) {
   const [state, formAction, pending] = useActionState(action, null);
   return (

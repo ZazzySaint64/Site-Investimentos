@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { alreadySaved, readExtract, type Operation, type Skipped } from "@/lib/b3-extract";
 import { formatDate, formatMoney, formatQuantity } from "@/lib/phrases";
 import { readFirstSheet } from "@/lib/xlsx";
-import { importTransactionsAction, type ImportResult } from "../lancar/actions";
+import type { ImportResult, ImportRow } from "../lancar/actions";
 
 type Existing = { ticker: string; type: string; quantity: number; price: number; date: string };
 type Row = Operation & { status: "new" | "saved" | "unknown"; name: string | null };
@@ -25,9 +25,11 @@ const STATUS = {
 export function ImportForm({
   holdable,
   existing,
+  save,
 }: {
   holdable: [string, string][];
   existing: Existing[];
+  save: (rows: ImportRow[]) => Promise<ImportResult>;
 }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [skipped, setSkipped] = useState<Skipped[]>([]);
@@ -70,9 +72,9 @@ export function ImportForm({
 
   const toSave = rows?.filter((row) => row.status === "new") ?? [];
 
-  function save() {
+  function launch() {
     startTransition(async () => {
-      const outcome = await importTransactionsAction(
+      const outcome = await save(
         toSave.map(({ line, ticker, type, quantity, price, date }) => ({
           line,
           ticker,
@@ -82,6 +84,12 @@ export function ImportForm({
           date,
         })),
       );
+      const whole = outcome.failed.find((item) => item.line === 0);
+      if (whole) {
+        setProblem(whole.message);
+        return;
+      }
+      setProblem(null);
       setResult(outcome);
       const failed = new Set(outcome.failed.map((item) => item.line));
       setRows(
@@ -184,7 +192,7 @@ export function ImportForm({
           )}
           <button
             type="button"
-            onClick={save}
+            onClick={launch}
             disabled={pending || toSave.length === 0}
             className={BUTTON}
           >

@@ -45,7 +45,7 @@ const PLACES = [
   },
   {
     title: "Sua própria carteira",
-    text: "Lance compras e vendas e veja o resultado. Só você vê os seus dados.",
+    text: "Lance compras e vendas e veja o resultado, sem criar conta.",
     href: "/carteira",
   },
   {
@@ -282,8 +282,8 @@ export default function Home() {
               <Link href="/dados" className="font-semibold underline-offset-4 hover:underline">
                 Explorar ativos
               </Link>
-              <Link href="/entrar" className="font-semibold underline-offset-4 hover:underline">
-                Criar minha carteira
+              <Link href="/carteira" className="font-semibold underline-offset-4 hover:underline">
+                Montar minha carteira
               </Link>
             </div>
             <div className="flex flex-wrap gap-x-2 text-sm [&_p]:text-forest">
@@ -372,11 +372,11 @@ export default function Home() {
         </div>
       </section>
 
-      <Link href="/entrar" className="group block bg-lime text-forest hover:bg-forest hover:text-lime">
+      <Link href="/carteira" className="group block bg-lime text-forest hover:bg-forest hover:text-lime">
         <section aria-labelledby="comecar" className="mx-auto flex min-h-[46svh] max-w-6xl flex-col justify-between gap-10 px-4 py-6 sm:px-8 lg:min-h-[60svh]">
           <div className="flex items-start justify-between gap-6">
             <p className="max-w-[36ch] text-lg sm:text-xl">
-              Crie sua carteira com e-mail e senha. É de graça, e só você vê os seus dados.
+              Monte sua carteira agora, sem criar conta. Se quiser guardar, crie uma conta depois.
             </p>
             <svg viewBox="0 0 48 48" aria-hidden="true" className="size-8 shrink-0 fill-none stroke-current stroke-[3] sm:size-12">
               <path d="M10 38 38 10M14 10h24v24" />

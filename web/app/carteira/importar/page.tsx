@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { getHoldableAssets } from "@/lib/data";
-import { requireUser } from "@/lib/supabase/server";
+import { getVisitor } from "@/lib/supabase/server";
 import { getTransactions } from "@/lib/wallet";
+import { importTransactionsAction } from "../lancar/actions";
+import { GuestImport } from "./GuestImport";
 import { ImportForm } from "./ImportForm";
 
 // The page reads the session cookie, so it cannot be prerendered.
@@ -12,8 +14,12 @@ export const metadata = { title: "Importar da B3 | Site Investimentos" };
 const LINK = "text-sm text-accent underline-offset-2 hover:underline";
 
 export default async function ImportarPage() {
-  await requireUser();
-  const [assets, transactions] = await Promise.all([getHoldableAssets(), getTransactions()]);
+  const guest = (await getVisitor()) === "guest";
+  const [assets, transactions] = await Promise.all([
+    getHoldableAssets(),
+    guest ? [] : getTransactions(),
+  ]);
+  const holdable = assets.map((asset): [string, string] => [asset.ticker, asset.name]);
   const existing = transactions.map((transaction) => ({
     ticker: transaction.asset.ticker,
     type: transaction.type,
@@ -58,10 +64,11 @@ export default async function ImportarPage() {
         O arquivo é lido no seu navegador e não é enviado. Só as operações que você confirmar são
         salvas na sua carteira.
       </p>
-      <ImportForm
-        holdable={assets.map((asset) => [asset.ticker, asset.name])}
-        existing={existing}
-      />
+      {guest ? (
+        <GuestImport holdable={holdable} />
+      ) : (
+        <ImportForm holdable={holdable} existing={existing} save={importTransactionsAction} />
+      )}
     </main>
   );
 }

@@ -10,7 +10,10 @@ import {
 import { Term } from "@/components/Term";
 import { getIncome } from "@/lib/income";
 import { todayInBrazil } from "@/lib/phrases";
+import { getVisitor } from "@/lib/supabase/server";
 import { getWallet } from "@/lib/wallet";
+import { GuestWallet } from "./GuestWallet";
+import { SaveGuestWallet } from "./SaveGuestWallet";
 
 // The page reads the session cookie, so it cannot be prerendered.
 export const instant = false;
@@ -20,6 +23,7 @@ export const metadata = { title: "Minha carteira | Site Investimentos" };
 const LINK = "text-sm text-accent underline-offset-2 hover:underline";
 
 export default async function CarteiraPage() {
+  if ((await getVisitor()) === "guest") return <GuestWallet dataDate={<DataDate />} />;
   const { portfolio, transactions, fixedIncome, profile } = await getWallet();
   const empty = transactions.length === 0 && fixedIncome.length === 0;
   const income = transactions.length ? await getIncome(transactions, portfolio, todayInBrazil()) : null;
@@ -41,6 +45,8 @@ export default async function CarteiraPage() {
         </nav>
         <DataDate />
       </header>
+
+      <SaveGuestWallet />
 
       <p className="text-sm text-text-soft">
         {profile ? (

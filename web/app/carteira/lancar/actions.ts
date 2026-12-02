@@ -3,25 +3,18 @@
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/lib/action-result";
 import { inSavingOrder } from "@/lib/b3-extract";
+import { splitForSaving, type GuestIds } from "@/lib/guest-save";
+import { asGuestWallet } from "@/lib/guest-wallet";
+import { readFixedIncomeForm, readTransactionForm, type FormState } from "@/lib/launch-form";
 import { requireUser } from "@/lib/supabase/server";
 import {
   addFixedIncome,
   addTransaction,
   deleteFixedIncome,
   deleteTransaction,
+  getFixedIncome,
+  getTransactions,
 } from "@/lib/wallet";
-
-/** On failure the typed values come back, because React clears the form when an action ends. */
-export type FormState = { message: string; values: Record<string, string> } | null;
-
-function text(formData: FormData, name: string): string {
-  const value = formData.get(name);
-  return typeof value === "string" ? value : "";
-}
-
-function typed(formData: FormData, names: string[]): Record<string, string> {
-  return Object.fromEntries(names.map((name) => [name, text(formData, name)]));
-}
 
 function finish(result: ActionResult, values: Record<string, string>): FormState {
   if (!result.ok) return { message: result.message, values };
@@ -31,30 +24,14 @@ function finish(result: ActionResult, values: Record<string, string>): FormState
 
 export async function addTransactionAction(_state: FormState, formData: FormData): Promise<FormState> {
   await requireUser();
-  const values = typed(formData, ["ticker", "type", "quantity", "price", "date"]);
-  const result = await addTransaction({
-    ticker: values.ticker.trim().toUpperCase(),
-    type: values.type === "sell" ? "sell" : "buy",
-    quantity: Number(values.quantity),
-    price: Number(values.price),
-    date: values.date === "" ? null : values.date,
-  });
-  return finish(result, values);
+  const { values, input } = readTransactionForm(formData);
+  return finish(await addTransaction(input), values);
 }
 
 export async function addFixedIncomeAction(_state: FormState, formData: FormData): Promise<FormState> {
   await requireUser();
-  const values = typed(formData, ["name", "principal", "cdi_pct", "start_date", "maturity"]);
-  const daily = formData.get("daily_liquidity") === "on";
-  const result = await addFixedIncome({
-    name: values.name.trim(),
-    principal: Number(values.principal),
-    cdi_pct: Number(values.cdi_pct),
-    start_date: values.start_date === "" ? null : values.start_date,
-    maturity: values.maturity === "" ? null : values.maturity,
-    daily_liquidity: daily,
-  });
-  return finish(result, daily ? { ...values, daily_liquidity: "on" } : values);
+  const { values, input } = readFixedIncomeForm(formData);
+  return finish(await addFixedIncome(input), values);
 }
 
 export async function deleteTransactionAction(id: number): Promise<FormState> {
@@ -76,7 +53,7 @@ function validRow(row: ImportRow): boolean {
   return (
     Number.isInteger(row?.line) &&
     typeof row.ticker === "string" &&
-    /^[A-Z0-9]{4,12}$/.test(row.ticker) &&
+    /^[A-Z0-9-]{4,20}$/.test(row.ticker) &&
     (row.type === "buy" || row.type === "sell") &&
     Number.isFinite(row.quantity) &&
     row.quantity > 0 &&
@@ -101,4 +78,54 @@ export async function importTransactionsAction(rows: ImportRow[]): Promise<Impor
   }
   if (result.saved) revalidatePath("/carteira", "layout");
   return result;
+}
+
+export type GuestSave = {
+  saved: number;
+  repeated: number;
+  removed: GuestIds; // saved or repeated: they leave the browser
+  failed: { kind: "transaction" | "fixedIncome"; id: number; message: string }[];
+};
+
+/**
+ * Saves launches a person made before having an account. The account is read here, so trying again after
+ * this ends does not save the same launch twice. Two calls at the same time still can: the screen sends
+ * small batches, one tab at a time.
+ */
+export async function saveGuestWalletAction(value: unknown): Promise<GuestSave | null> {
+  await requireUser();
+  const wallet = asGuestWallet(value);
+  if (!wallet) return null;
+  const [transactions, fixedIncome] = await Promise.all([getTransactions(), getFixedIncome()]);
+  const plan = splitForSaving(wallet, {
+    transactions: transactions.map((row) => ({ ...row, ticker: row.asset.ticker })),
+    fixedIncome,
+  });
+
+  const failed: GuestSave["failed"] = [];
+  const imported = await importTransactionsAction(
+    plan.transactions.map(({ id, ...row }) => ({ ...row, line: id })),
+  );
+  if (imported.failed.some((item) => item.line === 0)) return null;
+  for (const { line, message } of imported.failed) failed.push({ kind: "transaction", id: line, message });
+
+  for (const { id, ...row } of plan.fixedIncome) {
+    const outcome = await addFixedIncome(row);
+    if (!outcome.ok) failed.push({ kind: "fixedIncome", id, message: outcome.message });
+  }
+  revalidatePath("/carteira", "layout");
+
+  const refused = (kind: GuestSave["failed"][number]["kind"]) =>
+    new Set(failed.filter((item) => item.kind === kind).map((item) => item.id));
+  const keptLaunches = refused("transaction");
+  const keptFixed = refused("fixedIncome");
+  return {
+    saved: plan.transactions.length + plan.fixedIncome.length - failed.length,
+    repeated: plan.repeated.transactions.length + plan.repeated.fixedIncome.length,
+    removed: {
+      transactions: wallet.transactions.map((row) => row.id).filter((id) => !keptLaunches.has(id)),
+      fixedIncome: wallet.fixedIncome.map((row) => row.id).filter((id) => !keptFixed.has(id)),
+    },
+    failed,
+  };
 }

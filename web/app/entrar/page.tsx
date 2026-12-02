@@ -15,34 +15,56 @@ const NOTICES: Record<string, string> = {
   "conta-apagada": "Sua conta e seus dados foram apagados.",
 };
 
-type Props = { searchParams: Promise<{ aviso?: string }> };
+type Props = { searchParams: Promise<{ aviso?: string; criar?: string }> };
 
 export default async function EntrarPage({ searchParams }: Props) {
   if (await getCurrentUser()) redirect("/carteira");
-  const aviso = (await searchParams).aviso;
+  const { aviso, criar } = await searchParams;
   const notice = aviso && Object.hasOwn(NOTICES, aviso) ? NOTICES[aviso] : undefined;
 
-  return (
-    <main className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-8 lg:grid-cols-2 lg:items-start lg:py-16">
-      <div className="mx-auto w-full max-w-md space-y-6">
-      <h1>Entrar</h1>
-      {notice && (
-        <p role="status" className="rounded-lg border border-accent/60 px-4 py-3 text-sm">
-          {notice}
-        </p>
-      )}
+  const signIn = (
+    <section key="entrar" aria-labelledby="entrar" className="space-y-4 rounded-lg border border-border bg-surface p-6">
+      <h2 id="entrar" className="text-2xl">
+        Já tenho conta
+      </h2>
       <SignInForm />
       <p className="text-sm">
         <Link href="/esqueci-senha" className="text-accent underline-offset-2 hover:underline">
           Esqueci a senha
         </Link>
       </p>
-      <details className="rounded-lg border border-border bg-surface p-4">
-        <summary className="cursor-pointer text-sm text-text-soft">Criar conta</summary>
-        <div className="mt-3">
-          <SignUpForm />
-        </div>
-      </details>
+    </section>
+  );
+  const signUp = (
+    <section key="criar" aria-labelledby="criar" className="space-y-4 rounded-lg border border-border bg-surface p-6">
+      <h2 id="criar" className="text-2xl">
+        Quero criar uma conta
+      </h2>
+      <SignUpForm />
+      <p className="text-sm text-text-soft">
+        Se você já lançou compras neste navegador, abra aqui mesmo o link do e-mail. Depois é só
+        salvar os lançamentos na conta.
+      </p>
+    </section>
+  );
+
+  return (
+    <main className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-8 lg:py-16">
+      <header className="space-y-3">
+        <h1>Entrar ou criar conta</h1>
+        {notice && (
+          <p role="status" className="rounded-lg border border-accent/60 px-4 py-3 text-sm">
+            {notice}
+          </p>
+        )}
+        <p>
+          <Link href="/carteira" className="text-accent underline underline-offset-2">
+            Continuar sem conta
+          </Link>
+        </p>
+      </header>
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        {criar === "1" ? [signUp, signIn] : [signIn, signUp]}
       </div>
       <aside className="on-forest overflow-hidden rounded-lg bg-forest p-6 text-mist sm:p-10">
         <p className="font-display text-3xl leading-tight">Sua carteira, só sua.</p>

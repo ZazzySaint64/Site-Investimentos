@@ -1,12 +1,12 @@
 "use client";
 
 import { useActionState, useId } from "react";
-import { addFixedIncomeAction } from "./actions";
+import type { FormAction } from "@/lib/launch-form";
 
 const INPUT = "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm";
 
-export function FixedIncomeForm({ today }: { today: string }) {
-  const [state, formAction, pending] = useActionState(addFixedIncomeAction, null);
+export function FixedIncomeForm({ today, action }: { today: string; action: FormAction }) {
+  const [state, formAction, pending] = useActionState(action, null);
   const v = state?.values ?? {};
   const hintId = useId();
   return (

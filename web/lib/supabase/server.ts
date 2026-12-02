@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { hasSessionCookie } from "../session-cookie";
 
 export async function createClient() {
   // getClaims reads the clock, which cannot happen while prerendering.
@@ -40,4 +41,12 @@ export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/entrar");
   return user;
+}
+
+/** A session that cannot be read goes to the login page: the guest wallet would look like a lost account. */
+export async function getVisitor(): Promise<"user" | "guest"> {
+  if (await getCurrentUser()) return "user";
+  const names = (await cookies()).getAll().filter((item) => item.value).map((item) => item.name);
+  if (hasSessionCookie(names)) redirect("/entrar");
+  return "guest";
 }
