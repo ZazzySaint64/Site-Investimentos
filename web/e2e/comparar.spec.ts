@@ -88,7 +88,9 @@ test("the chart names every line, with a legend that does not depend on color", 
   await expect(chart).toBeVisible();
   const legend = main(page).getByRole("list", { name: "Legenda do gráfico e valor final" });
   for (const name of ["Petrobras PN", "Pátria Log", "CDI"]) await expect(legend.getByText(name).filter({ visible: true }).first()).toBeVisible();
-  const strokes = await chart.locator("path.recharts-line-curve").evaluateAll((paths) =>
+  const lines = chart.locator("path.recharts-line-curve");
+  await expect(lines).toHaveCount(3); // drawn only after the page is interactive
+  const strokes = await lines.evaluateAll((paths) =>
     paths.map((path) => `${path.getAttribute("stroke")} ${path.getAttribute("stroke-dasharray")}`),
   );
   expect(new Set(strokes).size).toBe(3);
