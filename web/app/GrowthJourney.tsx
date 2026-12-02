@@ -22,6 +22,7 @@ const STAGES = [
     title: null,
     text: "A semente é o primeiro passo: entender o básico antes de colocar dinheiro. Role, arraste ou deslize para o lado e veja o resto do caminho.",
     link: { href: "/comecar", label: "Ver o caminho em passos" },
+    wallet: true,
   },
   {
     name: "Raízes",
@@ -98,10 +99,20 @@ function Stage({
             </h1>
           )}
           <p className="max-w-[46ch] text-lg leading-snug short:text-base sm:text-xl">{stage.text}</p>
+          {"wallet" in stage && (
+            <p>
+              <a
+                href="/carteira"
+                className="inline-block rounded-full bg-lime px-4 py-2 text-sm font-semibold text-forest hover:bg-mist sm:px-5 sm:py-2.5 sm:text-base"
+              >
+                Montar minha carteira, sem criar conta
+              </a>
+            </p>
+          )}
           {"link" in stage && stage.link && (
             <a
               href={stage.link.href}
-              className="inline-block font-semibold text-lime underline underline-offset-4 hover:text-mist"
+              className={`inline-block font-semibold text-lime underline underline-offset-4 hover:text-mist ${"wallet" in stage ? "short:hidden" : ""}`}
             >
               {stage.link.label}
             </a>

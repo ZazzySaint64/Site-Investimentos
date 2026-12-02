@@ -205,3 +205,22 @@ test("sign-in and sign-up are both visible", async ({ page }) => {
   await main(page).getByRole("link", { name: "Continuar sem conta" }).click();
   await expect(page).toHaveURL(/\/carteira$/);
 });
+
+test("the first screen leads to the wallet, without covering the stage buttons on a phone", async ({ page }) => {
+  for (const viewport of [{ width: 375, height: 667 }, { width: 360, height: 740 }, { width: 360, height: 640 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    const link = page.getByRole("link", { name: "Montar minha carteira, sem criar conta" });
+    await expect(link).toBeInViewport();
+    expect((await link.boundingBox())!.height, JSON.stringify(viewport)).toBeLessThan(48);
+    const text = page.getByRole("heading", { level: 1 }).locator("xpath=..");
+    const textBottom = await text.evaluate((element) => element.getBoundingClientRect().bottom);
+    const buttonsTop = await page
+      .getByRole("navigation", { name: "Etapas do crescimento" })
+      .evaluate((element) => element.getBoundingClientRect().top);
+    expect(textBottom, JSON.stringify(viewport)).toBeLessThanOrEqual(buttonsTop);
+  }
+  await expect(page.locator('main a[href^="/entrar"]')).toHaveCount(0);
+  await page.getByRole("link", { name: "Montar minha carteira, sem criar conta" }).click();
+  await expect(page).toHaveURL(/\/carteira$/);
+});

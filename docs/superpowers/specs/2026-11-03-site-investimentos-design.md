@@ -25,7 +25,7 @@ Alertas, notícias, imposto de renda, importação da B3, Open Finance, provento
 | Tema | Decisão |
 |---|---|
 | Mercados | Brasil, EUA e cripto, entregues nessa ordem |
-| Carteira | Lançamento manual com login, mais modo demo sem login |
+| Carteira | Lançamento manual com login, mais modo demo sem login. Também sem conta, no navegador: [acesso à carteira](2026-12-02-acesso-carteira-design.md) |
 | IA | Educativa na carteira real; "compre/venda" só no demo fictício |
 | Previsões | Monte Carlo para a carteira; ML com backtest para cada ativo |
 | Arquitetura | Jobs Python noturnos gravam no banco; o site só lê do banco |
