@@ -116,7 +116,7 @@ export function formatMonthYear(isoDate: string): string {
   return `${months[Number(isoDate.slice(5, 7)) - 1]}/${isoDate.slice(0, 4)}`;
 }
 
-function yearsBefore(isoDate: string, years: number): string {
+export function yearsBefore(isoDate: string, years: number): string {
   return `${Number(isoDate.slice(0, 4)) - years}${isoDate.slice(4)}`;
 }
 
