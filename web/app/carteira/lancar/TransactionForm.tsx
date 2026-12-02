@@ -1,18 +1,20 @@
 "use client";
 
 import { useActionState, useId } from "react";
-import { addTransactionAction } from "./actions";
+import type { FormAction } from "@/lib/launch-form";
 
 const INPUT = "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm";
 
 export function TransactionForm({
   assets,
   today,
+  action,
 }: {
   assets: { ticker: string; name: string }[];
   today: string;
+  action: FormAction;
 }) {
-  const [state, formAction, pending] = useActionState(addTransactionAction, null);
+  const [state, formAction, pending] = useActionState(action, null);
   const v = state?.values ?? {};
   const typeId = useId();
   return (

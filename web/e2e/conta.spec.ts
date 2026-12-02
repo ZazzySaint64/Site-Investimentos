@@ -1,9 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { signIn, skipWithoutUsers } from "./session";
 
-test("visitor without a session is sent to the login page", async ({ page }) => {
+test("a visitor gets the guest wallet, and the screens that need an account ask for it", async ({ page }) => {
   await page.goto("/carteira");
-  await expect(page).toHaveURL(/\/entrar/);
+  await expect(page.getByText("Esta carteira fica só neste navegador.")).toBeVisible();
+  for (const url of ["/questionario", "/conta"]) {
+    await page.goto(url);
+    await expect(page).toHaveURL(/\/entrar/);
+  }
 });
 
 test("wrong password shows a plain message", async ({ page }) => {
@@ -26,7 +30,8 @@ test("sign in reaches the wallet and sign out ends the session", async ({ page }
   await page.getByRole("button", { name: "Sair" }).click();
   await page.waitForURL((url) => url.pathname === "/");
   await page.goto("/carteira");
-  await expect(page).toHaveURL(/\/entrar/);
+  await expect(page.getByText("Sua carteira está vazia.")).toBeVisible();
+  await expect(page.getByText("Esta carteira fica só neste navegador.")).toBeVisible();
 });
 
 test("a broken email link explains what happened", async ({ page }) => {

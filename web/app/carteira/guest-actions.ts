@@ -22,7 +22,7 @@ import {
 } from "@/lib/guest-wallet";
 import { getIncome, type Income } from "@/lib/income";
 import { todayInBrazil } from "@/lib/phrases";
-import { computePortfolio, type Portfolio } from "@/lib/portfolio";
+import { computePortfolio, hasLaterSplit, type Portfolio } from "@/lib/portfolio";
 import type { FixedIncomeInput, TransactionInput } from "@/lib/wallet";
 import type { ImportResult, ImportRow } from "./lancar/actions";
 
@@ -187,5 +187,17 @@ export async function guestPanel(
     };
   } catch {
     return null;
+  }
+}
+
+/** Ids of the launches whose quantity changed later, for the note in the list. */
+export async function guestSplitLaunches(wallet: unknown): Promise<number[]> {
+  const guest = asGuestWallet(wallet);
+  if (!guest) return [];
+  try {
+    const assets = await getTransactionAssets(guest.transactions.map((row) => row.ticker));
+    return toTransactions(guest.transactions, assets).filter(hasLaterSplit).map((row) => row.id);
+  } catch {
+    return [];
   }
 }
