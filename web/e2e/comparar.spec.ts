@@ -81,3 +81,19 @@ test("three assets fit a phone", async ({ page }) => {
   await expect(main(page).getByRole("article")).toHaveCount(3);
   await fits(page);
 });
+
+test("the chart names every line, with a legend that does not depend on color", async ({ page }) => {
+  await page.goto("/comparar?a=PETR4&b=HGLG11");
+  const chart = main(page).getByRole("img", { name: /R\$ 1\.000 em Petrobras PN, Pátria Log e CDI/ });
+  await expect(chart).toBeVisible();
+  const legend = main(page).getByRole("list", { name: "Legenda do gráfico e valor final" });
+  for (const name of ["Petrobras PN", "Pátria Log", "CDI"]) await expect(legend.getByText(name).filter({ visible: true }).first()).toBeVisible();
+  const strokes = await chart.locator("path.recharts-line-curve").evaluateAll((paths) =>
+    paths.map((path) => `${path.getAttribute("stroke")} ${path.getAttribute("stroke-dasharray")}`),
+  );
+  expect(new Set(strokes).size).toBe(3);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.reload();
+  await expect(chart).toBeVisible();
+  await fits(page);
+});

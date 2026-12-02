@@ -13,6 +13,14 @@ export type CommonGrowth = {
   finalCdi: number | null;
 };
 
+/** Checked for color blindness on white; the dash tells the lines apart without color. */
+export const LINE_STYLES = [
+  { stroke: "#0f8a60", dash: undefined },
+  { stroke: "#c2571a", dash: "8 3" },
+  { stroke: "#4a5fd0", dash: "2 3" },
+] as const;
+export const CDI_STYLE = { stroke: "var(--color-muted)", dash: "8 3 2 3" } as const;
+
 const MAX_YEARS = 5;
 const POINT_STEP = 5;
 const START = 1000;

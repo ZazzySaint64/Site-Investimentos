@@ -3,7 +3,7 @@ import { DataDate } from "@/components/DataFreshness";
 import { Fact } from "@/components/Fact";
 import { Term } from "@/components/Term";
 import { findAssets } from "@/lib/check";
-import { commonGrowth, historiesDiffer, historySince } from "@/lib/compare";
+import { CDI_STYLE, commonGrowth, historiesDiffer, historySince, LINE_STYLES } from "@/lib/compare";
 import {
   getAssets,
   getCdiHistory,
@@ -27,6 +27,8 @@ import {
   returnPhrase,
   volatilityPhrase,
 } from "@/lib/phrases";
+
+import { GrowthChart } from "./GrowthChart";
 
 // The answer depends on what was typed and on the database.
 export const instant = false;
@@ -152,6 +154,14 @@ function Column({ item }: { item: Loaded }) {
   );
 }
 
+function Swatch({ stroke, dash }: { stroke: string; dash?: string }) {
+  return (
+    <svg viewBox="0 0 32 4" aria-hidden="true" className="h-1 w-8 shrink-0">
+      <line x1="0" y1="2" x2="32" y2="2" stroke={stroke} strokeWidth="3" strokeDasharray={dash} />
+    </svg>
+  );
+}
+
 function Growth({ items, cdi }: { items: Loaded[]; cdi: MacroPoint[] }) {
   const counted = items.filter((item) => !item.coupons);
   const left = items.filter((item) => item.coupons);
@@ -169,15 +179,21 @@ function Growth({ items, cdi }: { items: Loaded[]; cdi: MacroPoint[] }) {
           <p className="text-sm text-text-soft">
             De {formatDate(growth.since)} a {formatDate(growth.until)}, contando proventos.
           </p>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <GrowthChart points={growth.points} labels={counted.map((item) => item.asset.name)} />
+          <ul
+            aria-label="Legenda do gráfico e valor final"
+            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+          >
             {counted.map((item, index) => (
               <li key={item.asset.ticker}>
+                <Swatch {...LINE_STYLES[index]} />
                 <p className="text-sm text-muted">{item.asset.name}</p>
                 <p className="text-2xl font-semibold tabular-nums">{formatMoney(growth.final[index])}</p>
               </li>
             ))}
             {growth.finalCdi !== null && (
               <li>
+                <Swatch {...CDI_STYLE} />
                 <p className="text-sm text-muted">
                   100% do <Term name="cdi">CDI</Term>
                 </p>
