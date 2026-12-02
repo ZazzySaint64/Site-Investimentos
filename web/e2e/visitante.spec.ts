@@ -1,3 +1,4 @@
+import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { launch } from "./session";
 
@@ -111,4 +112,24 @@ test("the guest screens fit a phone", async ({ page }) => {
     ]);
     expect(widths[0]).toBeLessThanOrEqual(widths[1]);
   }
+});
+
+test("a visitor imports the B3 statement once and not twice", async ({ page }) => {
+  const file = path.join(__dirname, "fixtures", "negociacao.xlsx");
+  await page.goto("/carteira");
+  await main(page).getByRole("link", { name: "Importar da B3" }).click();
+  const form = page.getByRole("region", { name: "Importar extrato" });
+  await form.getByLabel("Extrato de negociação (.xlsx)").setInputFiles(file);
+  await expect(form.getByText("4 operações lidas, 3 para lançar.")).toBeVisible();
+  await expect(form.getByRole("row").filter({ hasText: "ZZZZ3" })).toContainText("Fora da lista do site");
+  await form.getByRole("button", { name: "Lançar 3 operações" }).click();
+  await expect(form.getByRole("status")).toContainText("3 operações salvas.");
+
+  await page.reload();
+  await form.getByLabel("Extrato de negociação (.xlsx)").setInputFiles(file);
+  await expect(form.getByText("4 operações lidas, 0 para lançar.")).toBeVisible();
+  await expect(form.getByRole("button", { name: "Lançar 0 operações" })).toBeDisabled();
+
+  await page.goto("/carteira");
+  await expect(main(page).getByRole("row").filter({ hasText: "ITUB4" })).toBeVisible();
 });
