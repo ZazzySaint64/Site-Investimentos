@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { getLastGoodUpdate, getRuns } from "./data.ts";
+import { getLastGoodUpdate, getRuns, getTransactionAssets } from "./data.ts";
 
 const realFetch = globalThis.fetch;
 
@@ -71,4 +71,30 @@ test("last update reads only complete nightly runs that did not fail, without ca
 test("last update is null when no run qualifies", async () => {
   globalThis.fetch = (async () => new Response("[]", { status: 200 })) as typeof fetch;
   assert.equal(await getLastGoodUpdate(), null);
+});
+
+test("assets of the visitor's launches are read by ticker, without cache", async () => {
+  let url = "";
+  let cache: unknown;
+  const row = { ticker: "PETR4", name: "Petrobras PN", class: "acao_br", sector: null, active: false, holdable: true, prices: [], splits: [] };
+  globalThis.fetch = (async (target: string, init: RequestInit) => {
+    url = decodeURIComponent(target);
+    cache = init.cache;
+    return new Response(JSON.stringify([row]), { status: 200 });
+  }) as unknown as typeof fetch;
+  const assets = await getTransactionAssets(["PETR4", "TD-SELIC-20290301", "PETR4"]);
+  assert.match(url, /ticker=in\.\(PETR4,TD-SELIC-20290301\)/);
+  assert.match(url, /prices\.limit=1/);
+  assert.match(url, /splits\(date,ratio\)/);
+  assert.match(url, /holdable/);
+  assert.doesNotMatch(url, /active=/);
+  assert.equal(cache, "no-store");
+  assert.equal(assets.get("PETR4")?.name, "Petrobras PN");
+});
+
+test("no tickers means no request", async () => {
+  globalThis.fetch = (async () => {
+    throw new Error("should not be called");
+  }) as typeof fetch;
+  assert.equal((await getTransactionAssets([])).size, 0);
 });

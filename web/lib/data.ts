@@ -1,6 +1,7 @@
 // Reads from Supabase with the publishable key. The site never calls the external data sources.
 
 import type { Dividend, FiiMonth, FiiQuarter } from "./fii.ts";
+import type { GuestAsset } from "./guest-wallet.ts";
 import type { Transaction } from "./portfolio.ts";
 
 const PAGE_SIZE = 1000;
@@ -150,6 +151,20 @@ export type HoldableAsset = { ticker: string; name: string; class: string };
 
 export function getHoldableAssets(): Promise<HoldableAsset[]> {
   return get("/assets?select=ticker,name,class&holdable=eq.true&active=eq.true&order=name");
+}
+
+const TRANSACTION_ASSET_COLUMNS =
+  "ticker,name,class,sector,active,holdable,prices(close,date),splits(date,ratio)";
+
+/** Assets by ticker, inactive ones included, so an old launch still has its name and price. */
+export async function getTransactionAssets(tickers: string[]): Promise<Map<string, GuestAsset>> {
+  if (!tickers.length) return new Map();
+  const list = [...new Set(tickers)].map(encodeURIComponent).join(",");
+  const rows = await get<GuestAsset[]>(
+    `/assets?select=${TRANSACTION_ASSET_COLUMNS}&ticker=in.(${list})&${LATEST_PRICE}`,
+    { cache: "no-store" },
+  );
+  return new Map(rows.map((row) => [row.ticker, row]));
 }
 
 export function getDividends(ticker: string): Promise<Dividend[]> {
