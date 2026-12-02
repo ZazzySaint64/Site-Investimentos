@@ -13,6 +13,7 @@ import { todayInBrazil } from "@/lib/phrases";
 import { getVisitor } from "@/lib/supabase/server";
 import { getWallet } from "@/lib/wallet";
 import { GuestWallet } from "./GuestWallet";
+import { SaveGuestWallet } from "./SaveGuestWallet";
 
 // The page reads the session cookie, so it cannot be prerendered.
 export const instant = false;
@@ -44,6 +45,8 @@ export default async function CarteiraPage() {
         </nav>
         <DataDate />
       </header>
+
+      <SaveGuestWallet />
 
       <p className="text-sm text-text-soft">
         {profile ? (

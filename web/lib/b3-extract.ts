@@ -111,7 +111,7 @@ export function readExtract(rows: Cell[][]): Extract {
   return { ok: true, operations, skipped };
 }
 
-type Existing = { ticker: string; type: string; quantity: number; price: number; date: string };
+export type Existing = { ticker: string; type: string; quantity: number; price: number; date: string };
 
 const key = (item: Existing) =>
   `${item.ticker}|${item.type}|${item.date}|${item.quantity}|${item.price.toFixed(4)}`;

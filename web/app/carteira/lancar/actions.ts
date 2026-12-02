@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/lib/action-result";
 import { inSavingOrder } from "@/lib/b3-extract";
+import { splitForSaving, type GuestIds } from "@/lib/guest-save";
+import { asGuestWallet } from "@/lib/guest-wallet";
 import { readFixedIncomeForm, readTransactionForm, type FormState } from "@/lib/launch-form";
 import { requireUser } from "@/lib/supabase/server";
 import {
@@ -10,6 +12,8 @@ import {
   addTransaction,
   deleteFixedIncome,
   deleteTransaction,
+  getFixedIncome,
+  getTransactions,
 } from "@/lib/wallet";
 
 function finish(result: ActionResult, values: Record<string, string>): FormState {
@@ -49,7 +53,7 @@ function validRow(row: ImportRow): boolean {
   return (
     Number.isInteger(row?.line) &&
     typeof row.ticker === "string" &&
-    /^[A-Z0-9]{4,12}$/.test(row.ticker) &&
+    /^[A-Z0-9-]{4,20}$/.test(row.ticker) &&
     (row.type === "buy" || row.type === "sell") &&
     Number.isFinite(row.quantity) &&
     row.quantity > 0 &&
@@ -74,4 +78,53 @@ export async function importTransactionsAction(rows: ImportRow[]): Promise<Impor
   }
   if (result.saved) revalidatePath("/carteira", "layout");
   return result;
+}
+
+export type GuestSave = {
+  saved: number;
+  repeated: number;
+  removed: GuestIds; // saved or repeated: they leave the browser
+  failed: { kind: "transaction" | "fixedIncome"; id: number; message: string }[];
+};
+
+/**
+ * Saves the launches a person made before having an account. The account is read here, not on the
+ * screen, so trying again after a failure does not save the same launch twice.
+ */
+export async function saveGuestWalletAction(value: unknown): Promise<GuestSave | null> {
+  await requireUser();
+  const wallet = asGuestWallet(value);
+  if (!wallet) return null;
+  const [transactions, fixedIncome] = await Promise.all([getTransactions(), getFixedIncome()]);
+  const plan = splitForSaving(wallet, {
+    transactions: transactions.map((row) => ({ ...row, ticker: row.asset.ticker })),
+    fixedIncome,
+  });
+
+  const failed: GuestSave["failed"] = [];
+  const imported = await importTransactionsAction(
+    plan.transactions.map(({ id, ...row }) => ({ ...row, line: id })),
+  );
+  if (imported.failed.some((item) => item.line === 0)) return null;
+  for (const { line, message } of imported.failed) failed.push({ kind: "transaction", id: line, message });
+
+  for (const { id, ...row } of plan.fixedIncome) {
+    const outcome = await addFixedIncome(row);
+    if (!outcome.ok) failed.push({ kind: "fixedIncome", id, message: outcome.message });
+  }
+  revalidatePath("/carteira", "layout");
+
+  const refused = (kind: GuestSave["failed"][number]["kind"]) =>
+    new Set(failed.filter((item) => item.kind === kind).map((item) => item.id));
+  const keptLaunches = refused("transaction");
+  const keptFixed = refused("fixedIncome");
+  return {
+    saved: plan.transactions.length + plan.fixedIncome.length - failed.length,
+    repeated: plan.repeated.transactions.length + plan.repeated.fixedIncome.length,
+    removed: {
+      transactions: wallet.transactions.map((row) => row.id).filter((id) => !keptLaunches.has(id)),
+      fixedIncome: wallet.fixedIncome.map((row) => row.id).filter((id) => !keptFixed.has(id)),
+    },
+    failed,
+  };
 }

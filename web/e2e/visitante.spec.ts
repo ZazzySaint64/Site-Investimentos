@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { launch } from "./session";
+import { deleteEverything, launch, signIn, skipWithoutUsers } from "./session";
 
 const NOTICE =
   "Esta carteira fica só neste navegador. Ela some se você limpar os dados e não aparece em outro aparelho. Para calcular, o site recebe seus lançamentos, mas não os grava no banco.";
@@ -132,4 +132,76 @@ test("a visitor imports the B3 statement once and not twice", async ({ page }) =
 
   await page.goto("/carteira");
   await expect(main(page).getByRole("row").filter({ hasText: "ITUB4" })).toBeVisible();
+});
+
+test("the visitor's launches are saved only after the click", async ({ page }) => {
+  skipWithoutUsers();
+  await signIn(page, "A");
+  await deleteEverything(page);
+  await page.context().clearCookies();
+  await launchAsVisitor(page, PETR4);
+  await launch(page, { ...PETR4, asset: "TD-SELIC-20290301", quantity: "0.5", price: "14000", date: "2024-05-02" });
+  try {
+    await signIn(page, "A");
+    await page.goto("/carteira");
+    await expect(main(page).getByText("Você tem 2 lançamentos neste navegador")).toBeVisible();
+    await expect(asset(page, /Petrobras/)).toHaveCount(0);
+    await main(page).getByRole("button", { name: "Salvar na minha conta" }).click();
+    await expect(main(page).getByText("2 salvos na conta.")).toBeVisible();
+    await expect(asset(page, /Petrobras/)).toBeVisible();
+    await expect(asset(page, /Tesouro Selic/)).toBeVisible();
+    await page.reload();
+    await expect(asset(page, /Petrobras/)).toBeVisible();
+    await expect(main(page).getByText("neste navegador")).toHaveCount(0);
+  } finally {
+    await deleteEverything(page);
+  }
+});
+
+test("a launch that is already in the account is not saved twice", async ({ page }) => {
+  skipWithoutUsers();
+  await signIn(page, "A");
+  await deleteEverything(page);
+  try {
+    await launch(page, PETR4);
+    await page.context().clearCookies();
+    await launchAsVisitor(page, PETR4);
+    await signIn(page, "A");
+    await page.goto("/carteira");
+    await main(page).getByRole("button", { name: "Salvar na minha conta" }).click();
+    await expect(main(page).getByText("1 já estava na conta e não entrou de novo.")).toBeVisible();
+    await page.goto("/carteira/lancar");
+    await expect(main(page).getByRole("button", { name: /Apagar compra de/ })).toHaveCount(1);
+  } finally {
+    await deleteEverything(page);
+  }
+});
+
+test("discarding leaves the account as it was", async ({ page }) => {
+  skipWithoutUsers();
+  await signIn(page, "A");
+  await deleteEverything(page);
+  await page.context().clearCookies();
+  await launchAsVisitor(page, PETR4);
+  await signIn(page, "A");
+  await page.goto("/carteira");
+  page.once("dialog", (dialog) => dialog.accept());
+  await main(page).getByRole("button", { name: "Descartar" }).click();
+  await expect(main(page).getByText("neste navegador")).toHaveCount(0);
+  await expect(main(page).getByText("Sua carteira está vazia.")).toBeVisible();
+});
+
+test("sign-in and sign-up are both visible", async ({ page }) => {
+  await page.goto("/entrar");
+  const signInForm = page.getByRole("form", { name: "Entrar", exact: true });
+  const signUpForm = page.getByRole("form", { name: "Criar conta", exact: true });
+  await expect(signInForm).toBeVisible();
+  await expect(signUpForm).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 812 });
+  const top = async (form: typeof signInForm) => (await form.boundingBox())!.y;
+  expect(await top(signInForm)).toBeLessThan(await top(signUpForm));
+  await page.goto("/entrar?criar=1");
+  expect(await top(signUpForm)).toBeLessThan(await top(signInForm));
+  await main(page).getByRole("link", { name: "Continuar sem conta" }).click();
+  await expect(page).toHaveURL(/\/carteira$/);
 });
